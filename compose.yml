@@ -281,6 +281,7 @@ services:
       - RESERVATIONS_SERVICE_URL=http://ms-andesstay-reservations:8081/api/reservations
       - ADMINMQ_SERVICE_URL=http://ms-andesstay-admin-mq:8083
       - AUDIT_SERVICE_URL=http://ms-andesstay-audit:8085/api/audit
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
       - ms-andesstay-reservations
       - ms-andesstay-admin-mq
