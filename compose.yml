@@ -104,7 +104,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "cub kafka-ready -b kafka-1:9092 1 30"]
       interval: 15s
-      timeout: 40s
+      timeout: 10s
       retries: 12
       start_period: 60s
     networks:
@@ -136,7 +136,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "cub kafka-ready -b kafka-2:9093 1 30"]
       interval: 15s
-      timeout: 40s
+      timeout: 10s
       retries: 12
       start_period: 60s
     networks:
@@ -168,7 +168,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "cub kafka-ready -b kafka-3:9094 1 30"]
       interval: 15s
-      timeout: 40s
+      timeout: 10s
       retries: 12
       start_period: 60s
     networks:
