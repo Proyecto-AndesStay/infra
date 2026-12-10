@@ -6,9 +6,11 @@ volumes:
   andesstay-db-data:
 
 services:
+
   # ==========================================
-  # CLÚSTER APACHE KAFKA & ZOOKEEPER (3 Nodos)
+  # ZOOKEEPER
   # ==========================================
+
   zookeeper-1:
     image: confluentinc/cp-zookeeper:7.5.0
     container_name: zookeeper-1
@@ -21,6 +23,12 @@ services:
       ZOOKEEPER_SYNC_LIMIT: 2
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
       KAFKA_HEAP_OPTS: "-Xmx128M -Xms64M"
+    healthcheck:
+      test: ["CMD-SHELL", "cub zk-ready localhost 2181 10"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     networks:
       - andesstay-net
 
@@ -36,6 +44,12 @@ services:
       ZOOKEEPER_SYNC_LIMIT: 2
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
       KAFKA_HEAP_OPTS: "-Xmx128M -Xms64M"
+    healthcheck:
+      test: ["CMD-SHELL", "cub zk-ready localhost 2182 10"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     networks:
       - andesstay-net
 
@@ -51,17 +65,30 @@ services:
       ZOOKEEPER_SYNC_LIMIT: 2
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
       KAFKA_HEAP_OPTS: "-Xmx128M -Xms64M"
+    healthcheck:
+      test: ["CMD-SHELL", "cub zk-ready localhost 2183 10"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     networks:
       - andesstay-net
+
+  # ==========================================
+  # KAFKA
+  # ==========================================
 
   kafka-1:
     image: confluentinc/cp-kafka:7.5.0
     container_name: kafka-1
     restart: always
     depends_on:
-      - zookeeper-1
-      - zookeeper-2
-      - zookeeper-3
+      zookeeper-1:
+        condition: service_healthy
+      zookeeper-2:
+        condition: service_healthy
+      zookeeper-3:
+        condition: service_healthy
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
@@ -74,6 +101,12 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_HEAP_OPTS: "-Xmx256M -Xms128M"
+    healthcheck:
+      test: ["CMD-SHELL", "cub kafka-ready -b kafka-1:9092 1 30"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
     networks:
       - andesstay-net
 
@@ -82,9 +115,12 @@ services:
     container_name: kafka-2
     restart: always
     depends_on:
-      - zookeeper-1
-      - zookeeper-2
-      - zookeeper-3
+      zookeeper-1:
+        condition: service_healthy
+      zookeeper-2:
+        condition: service_healthy
+      zookeeper-3:
+        condition: service_healthy
     environment:
       KAFKA_BROKER_ID: 2
       KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
@@ -97,6 +133,12 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_HEAP_OPTS: "-Xmx256M -Xms128M"
+    healthcheck:
+      test: ["CMD-SHELL", "cub kafka-ready -b kafka-2:9093 1 30"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
     networks:
       - andesstay-net
 
@@ -105,9 +147,12 @@ services:
     container_name: kafka-3
     restart: always
     depends_on:
-      - zookeeper-1
-      - zookeeper-2
-      - zookeeper-3
+      zookeeper-1:
+        condition: service_healthy
+      zookeeper-2:
+        condition: service_healthy
+      zookeeper-3:
+        condition: service_healthy
     environment:
       KAFKA_BROKER_ID: 3
       KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
@@ -120,17 +165,30 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_HEAP_OPTS: "-Xmx256M -Xms128M"
+    healthcheck:
+      test: ["CMD-SHELL", "cub kafka-ready -b kafka-3:9094 1 30"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
     networks:
       - andesstay-net
+
+  # ==========================================
+  # KAFKA UI
+  # ==========================================
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: kafka-ui
     restart: always
     depends_on:
-      - kafka-1
-      - kafka-2
-      - kafka-3
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
     ports:
       - "8090:8080"
     environment:
@@ -142,8 +200,9 @@ services:
       - andesstay-net
 
   # ==========================================
-  # INFRAESTRUCTURA BASE (MySQL y RabbitMQ)
+  # MYSQL
   # ==========================================
+
   andesstay-db:
     image: mysql:8.0
     container_name: andesstay-mysql
@@ -155,8 +214,18 @@ services:
       - MYSQL_ROOT_PASSWORD=root
     volumes:
       - andesstay-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
     networks:
       - andesstay-net
+
+  # ==========================================
+  # RABBITMQ
+  # ==========================================
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -168,12 +237,19 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     networks:
       - andesstay-net
 
   # ==========================================
-  # MICROSERVICIOS SPRING BOOT
+  # RESERVATIONS
   # ==========================================
+
   ms-andesstay-reservations:
     build:
       context: ../reservations/reservations
@@ -190,11 +266,22 @@ services:
       - SPRING_RABBITMQ_PASSWORD=guest
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
-      - rabbitmq
-      - andesstay-db
-      - kafka-1
+      rabbitmq:
+        condition: service_healthy
+      andesstay-db:
+        condition: service_healthy
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
     networks:
       - andesstay-net
+
+  # ==========================================
+  # NOTIFY
+  # ==========================================
 
   ms-andesstay-notify:
     build:
@@ -211,9 +298,14 @@ services:
       - SPRING_RABBITMQ_USERNAME=guest
       - SPRING_RABBITMQ_PASSWORD=guest
     depends_on:
-      - rabbitmq
+      rabbitmq:
+        condition: service_healthy
     networks:
       - andesstay-net
+
+  # ==========================================
+  # ADMIN MQ
+  # ==========================================
 
   ms-andesstay-admin-mq:
     build:
@@ -231,10 +323,20 @@ services:
       - SPRING_RABBITMQ_PASSWORD=guest
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
-      - rabbitmq
-      - kafka-1
+      rabbitmq:
+        condition: service_healthy
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
     networks:
       - andesstay-net
+
+  # ==========================================
+  # AUDIT
+  # ==========================================
 
   ms-andesstay-audit:
     build:
@@ -248,9 +350,18 @@ services:
       - SERVER_PORT=8085
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
-      - kafka-1
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
     networks:
       - andesstay-net
+
+  # ==========================================
+  # REPORT
+  # ==========================================
 
   ms-andesstay-report:
     build:
@@ -264,9 +375,18 @@ services:
       - SERVER_PORT=8086
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
-      - kafka-1
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
     networks:
       - andesstay-net
+
+  # ==========================================
+  # BFF
+  # ==========================================
 
   ms-andesstay-bff:
     build:
@@ -283,8 +403,17 @@ services:
       - AUDIT_SERVICE_URL=http://ms-andesstay-audit:8085/api/audit
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
-      - ms-andesstay-reservations
-      - ms-andesstay-admin-mq
-      - ms-andesstay-audit
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+      ms-andesstay-reservations:
+        condition: service_started
+      ms-andesstay-admin-mq:
+        condition: service_started
+      ms-andesstay-audit:
+        condition: service_started
     networks:
       - andesstay-net
