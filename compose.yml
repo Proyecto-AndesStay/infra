@@ -24,7 +24,7 @@ services:
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
       KAFKA_HEAP_OPTS: "-Xmx128M -Xms64M"
     healthcheck:
-      test: ["CMD-SHELL", "cub zk-ready localhost 2181 10"]
+      test: ["CMD-SHELL", "cub zk-ready localhost:2181 10"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -45,7 +45,7 @@ services:
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
       KAFKA_HEAP_OPTS: "-Xmx128M -Xms64M"
     healthcheck:
-      test: ["CMD-SHELL", "cub zk-ready localhost 2182 10"]
+      test: ["CMD-SHELL", "cub zk-ready localhost:2182 10"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -66,7 +66,7 @@ services:
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
       KAFKA_HEAP_OPTS: "-Xmx128M -Xms64M"
     healthcheck:
-      test: ["CMD-SHELL", "cub zk-ready localhost 2183 10"]
+      test: ["CMD-SHELL", "cub zk-ready localhost:2183 10"]
       interval: 10s
       timeout: 5s
       retries: 12
